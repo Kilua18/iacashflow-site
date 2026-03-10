@@ -1,0 +1,78 @@
+# SWARM-CORP v3 — Configuration
+# IA CashFlow × SWARM-CORP
+
+project:
+  name: "swarm-corp"
+  version: "3.0.0"
+
+# Quality Gates
+quality:
+  quality_gate_score: 70          # Score minimum pour autoriser un merge (0-100)
+  auto_approve_threshold: 90      # Score au-dessus duquel le merge est auto-approuvé
+  min_acceptable_score: 50        # Score minimum acceptable (warning si en dessous)
+  required_approvals: 2           # Nombre d'approbations requises avant merge
+  scoring_criteria:
+    - name: "tests_pass"
+      weight: 30
+      description: "Tous les tests passent"
+    - name: "code_review"
+      weight: 25
+      description: "Review par un agent senior"
+    - name: "no_regressions"
+      weight: 20
+      description: "Pas de régressions détectées"
+    - name: "documentation"
+      weight: 15
+      description: "Documentation à jour"
+    - name: "security_check"
+      weight: 10
+      description: "Audit sécurité passé"
+
+# Agents
+agents:
+  scaling: "STANDARD"  # STARTER | STANDARD | FULL
+  departments:
+    engineering:
+      - id: "eng-lead"
+        role: "Senior Engineer"
+        level: "senior"
+      - id: "eng-backend"
+        role: "Backend Engineer"
+        level: "mid"
+      - id: "eng-frontend"
+        role: "Frontend Engineer"
+        level: "mid"
+    qa:
+      - id: "qa-lead"
+        role: "QA Lead"
+        level: "senior"
+      - id: "qa-auto"
+        role: "QA Automation"
+        level: "mid"
+    devops:
+      - id: "devops-eng"
+        role: "DevOps Engineer"
+        level: "mid"
+    security:
+      - id: "sec-auditor"
+        role: "Security Auditor"
+        level: "senior"
+    product:
+      - id: "pm-lead"
+        role: "Product Manager"
+        level: "senior"
+
+# Sprint
+sprint:
+  default_duration_hours: 4
+  max_parallel_agents: 5
+  execution_mode: "parallel"  # parallel | challenge | pipeline
+
+# Paths
+paths:
+  shared: "shared/"
+  tasks: "shared/tasks/"
+  reviews: "shared/reviews/"
+  sprints: "shared/sprints/"
+  results: "shared/results/merged/"
+  prompts: "prompts/"
