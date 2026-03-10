@@ -1,0 +1,15 @@
+# Environment secrets — NEVER commit
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Shared runtime data
+shared/tasks/
+shared/reviews/
+shared/sprints/
+shared/results/

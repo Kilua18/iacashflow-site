@@ -61,13 +61,12 @@ def cmd_sprint(args):
 
 
 def cmd_merge(args):
-    """Merge agent submissions into main — WITH QUALITY GATE ENFORCEMENT (G1 fix).
+    """Merge agent submissions into main — WITH FULL QUALITY ENFORCEMENT.
 
-    This function enforces the quality_gate_score threshold from config.yaml.
-    A merge is BLOCKED if the submission score is below the threshold.
-
-    Before G1 fix: merge was allowed regardless of score (score 20/100 could pass).
-    After G1 fix: merge is strictly blocked if score < quality_gate_score (default 70).
+    Enforcements:
+    - G1: quality_gate_score threshold (score must be >= configured minimum)
+    - G2: min_acceptable_score warning + auto_approve_threshold bypass
+    - G3: required_approvals count must be met (unless auto-approved)
     """
     config = load_config()
     quality_gate = QualityGate()
@@ -97,8 +96,6 @@ def cmd_merge(args):
         print(f"{'='*60}")
 
         # --- G1 FIX: ENFORCE QUALITY GATE SCORE ---
-        # The quality gate score MUST meet the threshold before any merge.
-        # This was previously not enforced — any score could pass.
         try:
             result = quality_gate.check_gate(task_id, reviews_dir)
         except QualityGateError as e:
@@ -109,12 +106,32 @@ def cmd_merge(args):
         score = result["score"]
         threshold = quality_gate.quality_gate_score
 
+        # --- G2 FIX: USE min_acceptable_score AND auto_approve_threshold ---
+        if score < quality_gate.min_acceptable_score:
+            print(
+                f"WARNING: score {score}/100 is below min_acceptable_score "
+                f"({quality_gate.min_acceptable_score}/100). Review carefully."
+            )
+
         print(f"Score: {score}/100 (threshold: {threshold}/100)")
 
         if result["auto_approved"]:
-            print(f"AUTO-APPROVED (score >= {quality_gate.auto_approve_threshold})")
+            print(f"AUTO-APPROVED (score >= {quality_gate.auto_approve_threshold}) — skipping approval check.")
         else:
-            print("PASSED quality gate — proceeding to merge.")
+            # --- G3 FIX: ENFORCE required_approvals ---
+            approval_result = quality_gate.check_approvals(task_id, reviews_dir)
+            if not approval_result["met"]:
+                msg = (
+                    f"Task {task_id} BLOCKED: {approval_result['approval_count']} approvals "
+                    f"< required {approval_result['required']}. Merge refused."
+                )
+                print(f"BLOCKED: {msg}")
+                blocked.append({"task_id": task_id, "error": msg})
+                continue
+            print(
+                f"Approvals: {approval_result['approval_count']}/{approval_result['required']} — "
+                f"proceeding to merge."
+            )
 
         # Perform the actual git merge
         task_branch = f"agent/{task_id}"

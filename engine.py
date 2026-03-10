@@ -1,6 +1,8 @@
 """
 SWARM-CORP v3 — Task Engine
 Gère le DAG de tâches, le tri topologique et le SprintManager.
+G6 fix: uses shared flatten_agents() from utils.
+G8 fix: uses file locking for JSON I/O.
 """
 
 import json
@@ -9,6 +11,8 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 import yaml
+
+from utils import flatten_agents, locked_file_read, locked_file_write
 
 
 class TaskEngine:
@@ -25,21 +29,20 @@ class TaskEngine:
         self.sprints_dir.mkdir(parents=True, exist_ok=True)
 
     def load_tasks(self) -> list:
-        """Load all tasks from the tasks directory."""
+        """Load all tasks from the tasks directory (G8: with file locking)."""
         tasks = []
         if not self.tasks_dir.exists():
             return tasks
         for task_file in sorted(self.tasks_dir.glob("*.json")):
-            with open(task_file, "r") as f:
-                tasks.append(json.load(f))
+            with locked_file_read(task_file) as data:
+                tasks.append(data)
         return tasks
 
     def save_task(self, task: dict) -> None:
-        """Save a task to the tasks directory."""
+        """Save a task to the tasks directory (G8: with file locking)."""
         task_id = task["id"]
         task_path = self.tasks_dir / f"{task_id}.json"
-        with open(task_path, "w") as f:
-            json.dump(task, f, indent=2)
+        locked_file_write(task_path, task)
 
     def topo_sort(self, tasks: list) -> list:
         """Topological sort of tasks based on dependencies."""
@@ -82,17 +85,8 @@ class TaskEngine:
         return ready
 
     def _flatten_agents(self, config_path: str = "config.yaml") -> list:
-        """Flatten agent hierarchy from config into a flat list."""
-        with open(config_path, "r") as f:
-            config = yaml.safe_load(f)
-
-        agents = []
-        departments = config.get("agents", {}).get("departments", {})
-        for dept_name, dept_agents in departments.items():
-            for agent in dept_agents:
-                agent["department"] = dept_name
-                agents.append(agent)
-        return agents
+        """Flatten agent hierarchy — delegates to shared utils (G6 fix)."""
+        return flatten_agents(config_path)
 
 
 class SprintManager:
@@ -121,31 +115,26 @@ class SprintManager:
         }
 
         sprint_path = self.sprints_dir / f"{name.replace(' ', '_').lower()}.json"
-        with open(sprint_path, "w") as f:
-            json.dump(sprint, f, indent=2)
+        locked_file_write(sprint_path, sprint)
 
         return sprint
 
     def start_sprint(self, sprint_name: str) -> dict:
         """Start a planned sprint."""
         sprint_path = self.sprints_dir / f"{sprint_name.replace(' ', '_').lower()}.json"
-        with open(sprint_path, "r") as f:
-            sprint = json.load(f)
+        with locked_file_read(sprint_path) as sprint:
+            pass
 
         sprint["status"] = "in_progress"
-        with open(sprint_path, "w") as f:
-            json.dump(sprint, f, indent=2)
-
+        locked_file_write(sprint_path, sprint)
         return sprint
 
     def close_sprint(self, sprint_name: str) -> dict:
         """Close a sprint and collect stats."""
         sprint_path = self.sprints_dir / f"{sprint_name.replace(' ', '_').lower()}.json"
-        with open(sprint_path, "r") as f:
-            sprint = json.load(f)
+        with locked_file_read(sprint_path) as sprint:
+            pass
 
         sprint["status"] = "closed"
-        with open(sprint_path, "w") as f:
-            json.dump(sprint, f, indent=2)
-
+        locked_file_write(sprint_path, sprint)
         return sprint

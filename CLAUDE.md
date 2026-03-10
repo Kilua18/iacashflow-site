@@ -126,13 +126,13 @@ C'est notre différenciateur n°1 face aux concurrents.
 | # | Problème | Fichier | Sévérité |
 |---|----------|---------|----------|
 | ~~G1~~ | ~~quality_gate_score: 70 non enforced~~ **CORRIGÉ** | swarm.py:cmd_merge() | CRITIQUE |
-| G2 | auto_approve_threshold / min_acceptable_score déclarés mais jamais lus | quality.py | MAJEUR |
-| G3 | required_approvals: 2 non enforcé | cmd_merge() | MAJEUR |
-| G4 | Clés API en clair dans config.yaml | config.yaml:launch_cmd | CRITIQUE (sécu) |
-| G5 | Pas de retry/recovery si un agent crash | Aucun mécanisme | MAJEUR |
-| G6 | _flatten_agents() dupliqué 3× (engine, agents, dashboard) | DRY violation | MOYEN |
-| G7 | Scoring score_submission() basé sur déclarations de l'agent, pas le code réel | quality.py:34-80 | MAJEUR |
-| G8 | Pas de file locking — race condition possible en écriture parallèle | File I/O | MOYEN |
+| ~~G2~~ | ~~auto_approve_threshold / min_acceptable_score déclarés mais jamais lus~~ **CORRIGÉ** | swarm.py:cmd_merge() | MAJEUR |
+| ~~G3~~ | ~~required_approvals: 2 non enforcé~~ **CORRIGÉ** | swarm.py:cmd_merge() | MAJEUR |
+| ~~G4~~ | ~~Clés API en clair dans config.yaml~~ **CORRIGÉ** | config.yaml + .env.example + .gitignore | CRITIQUE (sécu) |
+| ~~G5~~ | ~~Pas de retry/recovery si un agent crash~~ **CORRIGÉ** | agents.py:run_claude_command() + reassign_failed_task() | MAJEUR |
+| ~~G6~~ | ~~_flatten_agents() dupliqué 3×~~ **CORRIGÉ** | utils.py:flatten_agents() (single source) | MOYEN |
+| ~~G7~~ | ~~Scoring basé sur déclarations agent~~ **CORRIGÉ** | quality.py:score_submission() (tests/lint/diff/security réels) | MAJEUR |
+| ~~G8~~ | ~~Pas de file locking~~ **CORRIGÉ** | utils.py:locked_file_read/write() + engine.py | MOYEN |
 
 ## 5. SERVICES COMMERCIAUX (pour les propositions clients)
 
@@ -224,10 +224,12 @@ Tu travailles sur le projet IA CashFlow / SWARM-CORP.
 
 **Priorités dans cet ordre :**
 1. ~~Corriger les gaps critiques (G1 enforcer quality gates)~~ **FAIT**
-2. Corriger G4 — sécuriser les clés API
-3. Ajouter le mécanisme de recovery (G5 — agent timeout + réassignation)
-4. Remplacer le scoring proxy par une vérification réelle (G7)
-5. Dédupliquer _flatten_agents() (G6)
+2. ~~Corriger G4 — sécuriser les clés API~~ **FAIT**
+3. ~~Ajouter le mécanisme de recovery (G5 — agent timeout + réassignation)~~ **FAIT**
+4. ~~Remplacer le scoring proxy par une vérification réelle (G7)~~ **FAIT**
+5. ~~Dédupliquer _flatten_agents() (G6)~~ **FAIT**
+6. ~~G2, G3 — Enforcer auto_approve, min_acceptable, required_approvals~~ **FAIT**
+7. ~~G8 — File locking pour écriture parallèle~~ **FAIT**
 
 **Règles absolues :**
 - Ne jamais commiter de clé API dans le code

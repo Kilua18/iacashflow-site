@@ -68,6 +68,17 @@ sprint:
   max_parallel_agents: 5
   execution_mode: "parallel"  # parallel | challenge | pipeline
 
+# API Keys — G4 fix: keys are read from environment variables, NEVER stored here.
+# Set these in your shell or .env file (not committed to git):
+#   export ANTHROPIC_API_KEY="sk-ant-..."
+#   export OPENAI_API_KEY="sk-..."
+api_keys:
+  anthropic: "${ANTHROPIC_API_KEY}"
+  openai: "${OPENAI_API_KEY}"
+
+# Agent launch command — no API keys in plaintext (G4 fix)
+launch_cmd: "claude --api-key-env ANTHROPIC_API_KEY"
+
 # Paths
 paths:
   shared: "shared/"
